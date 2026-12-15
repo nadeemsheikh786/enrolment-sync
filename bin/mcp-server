@@ -8,7 +8,8 @@ use EnrolmentSync\Infrastructure\Security\PathGuard;
 use EnrolmentSync\Infrastructure\System\EnvConfig;
 use EnrolmentSync\Interface\Mcp\McpServer;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+// In Docker the autoloader lives outside the bind-mounted code (COMPOSER_VENDOR_DIR), so the container never writes to your folder.
+require (getenv('COMPOSER_VENDOR_DIR') ?: dirname(__DIR__) . '/vendor') . '/autoload.php';
 
 // Composition root for the MCP server (stdio). Configuration errors go to stderr; stdout is for the protocol only.
 if (getenv('SYNC_DOTENV') !== '0') {

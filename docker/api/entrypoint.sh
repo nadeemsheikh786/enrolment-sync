@@ -2,9 +2,9 @@
 # Runs before every command in the api container (the server, "docker compose run ... php bin/sync", MCP).
 set -eu
 
-# Runtime needs no Composer packages, only the autoloader, so this works offline.
-# If dev tools are installed (composer install), keep their classes in the autoloader too.
-if [ -d vendor/phpunit ]; then
+# Runtime needs no Composer packages, only the autoloader. It goes to COMPOSER_VENDOR_DIR (/opt/vendor),
+# inside the container, so this works offline and never writes to the bind-mounted code.
+if [ -d "${COMPOSER_VENDOR_DIR:-vendor}/phpunit" ]; then
   composer dump-autoload --optimize --no-interaction --quiet
 else
   composer dump-autoload --no-dev --optimize --no-interaction --quiet
@@ -15,6 +15,6 @@ if [ -z "${PREVIEW_TOKEN_SECRET:-}" ]; then
   PREVIEW_TOKEN_SECRET="$(php -r 'echo bin2hex(random_bytes(32));')"
   export PREVIEW_TOKEN_SECRET
 fi
-mkdir -p "${UPLOAD_DIR}" "${MCP_ALLOWED_DIR}"
+mkdir -p "${UPLOAD_DIR}"
 
 exec "$@"

@@ -12,7 +12,8 @@ use EnrolmentSync\Interface\Http\Request;
 use EnrolmentSync\Interface\Http\Response;
 use EnrolmentSync\Interface\Http\SecurityHeadersMiddleware;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+// In Docker the autoloader lives outside the bind-mounted code (COMPOSER_VENDOR_DIR), so the container never writes to your folder.
+require (getenv('COMPOSER_VENDOR_DIR') ?: dirname(__DIR__) . '/vendor') . '/autoload.php';
 
 // Composition root for the HTTP API. Configuration errors stop the request with a generic message.
 try {

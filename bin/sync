@@ -7,7 +7,8 @@ use EnrolmentSync\Config\Services;
 use EnrolmentSync\Infrastructure\System\EnvConfig;
 use EnrolmentSync\Interface\Cli\SyncApplication;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+// In Docker the autoloader lives outside the bind-mounted code (COMPOSER_VENDOR_DIR), so the container never writes to your folder.
+require (getenv('COMPOSER_VENDOR_DIR') ?: dirname(__DIR__) . '/vendor') . '/autoload.php';
 
 // Composition root for the CLI.
 if (getenv('SYNC_DOTENV') !== '0') {

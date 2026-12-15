@@ -31,9 +31,11 @@ docker compose up
 |---|---|---|
 | `db` | `localhost:5432` | PostgreSQL 16. Creates the 2 application roles on the first start. |
 | `api` | http://localhost:8080 | Creates the schema, then serves the HTTP API. |
-| `web` | http://localhost:5173 | Builds and serves the React UI. |
+| `web` | http://localhost:5173 | Serves the React UI, built inside its own image. |
 
 Open http://localhost:5173, choose `sample/enrolments_sample.csv`, review the preview, and apply.
+
+The containers never write to your folder (the autoloader is in the image, uploads are in a Docker volume), so this works for any host user. CI runs exactly this on a clean machine on every push (the `docker` job).
 
 ### CLI in Docker
 
@@ -255,4 +257,3 @@ All settings come from environment variables. `bin/sync` and `bin/mcp-server` al
 - The PHP built-in server is fine for a local review tool. For production, run `public/index.php` with php-fpm behind nginx, set `API_TOKEN`, and add rate limits at the proxy.
 - The CLI holds the import lock while it writes its report. A very slow reader of stdout delays other imports (`DECISIONS.md`, D27).
 - Removals are reported as a count and a sample of up to 1,000 in the preview. Apply deletes all of them.
-- On a Linux host, the api container runs as UID 1000 and writes `vendor/` and `storage/` in the bind-mounted folder. If your user has another UID and the api container cannot write there, run `sudo chown -R 1000 vendor storage` once.

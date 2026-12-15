@@ -13,9 +13,13 @@ COPY docker/api/php.ini /usr/local/etc/php/conf.d/zz-enrolment-sync.ini
 COPY docker/api/start.sh /usr/local/bin/start-api
 COPY docker/api/entrypoint.sh /usr/local/bin/api-entrypoint
 
-# Run as a non-root user. UID 1000 matches the usual first user on Linux, so files on the bind mount stay editable.
+# Non-root user. The code is bind-mounted read-mostly: the container writes only to folders it owns
+# (the autoloader in /opt/vendor, uploads in a Docker volume), so it works for any host user ID.
 RUN groupadd --gid 1000 app && useradd --uid 1000 --gid app --create-home app \
+ && mkdir -p /opt/vendor /var/lib/enrolment-sync/uploads \
+ && chown -R app:app /opt/vendor /var/lib/enrolment-sync \
  && chmod 0755 /usr/local/bin/start-api /usr/local/bin/api-entrypoint
+ENV COMPOSER_VENDOR_DIR=/opt/vendor
 USER app
 WORKDIR /app
 EXPOSE 8080

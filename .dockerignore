@@ -1,0 +1,9 @@
+.git
+.env
+vendor
+var
+web/node_modules
+web/dist
+storage/uploads
+.phpunit.cache
+.deptrac.cache
