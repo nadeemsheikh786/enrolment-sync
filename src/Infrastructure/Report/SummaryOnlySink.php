@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace EnrolmentSync\Interface\Http;
+namespace EnrolmentSync\Infrastructure\Report;
 
 use EnrolmentSync\Application\Port\OutcomeSink;
 use EnrolmentSync\Domain\Classification\ImportSummary;
 use EnrolmentSync\Domain\Classification\RowOutcome;
 
-/** The API saves rows in the database (import_rows), so the HTTP response needs only the summary. */
-final class SummarySink implements OutcomeSink
+/** For the API and MCP: rows are saved in import_rows by the session, so the caller needs only the summary. */
+final class SummaryOnlySink implements OutcomeSink
 {
     public function row(RowOutcome $outcome): void
     {

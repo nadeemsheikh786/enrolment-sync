@@ -1,0 +1,30 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use EnrolmentSync\Config\Services;
+use EnrolmentSync\Infrastructure\Security\PathGuard;
+use EnrolmentSync\Infrastructure\System\EnvConfig;
+use EnrolmentSync\Interface\Mcp\McpServer;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+// Composition root for the MCP server (stdio). Configuration errors go to stderr; stdout is for the protocol only.
+if (getenv('SYNC_DOTENV') !== '0') {
+    EnvConfig::loadDotEnv(dirname(__DIR__) . '/.env');
+}
+try {
+    $services = new Services(EnvConfig::fromEnvironment());
+    $server = new McpServer(
+        $services->reviewImport(),
+        $services->applyReviewedImport(),
+        new PathGuard($services->config()->mcpAllowedDir()),
+        $services->rowSource(...),
+        $services->log(),
+    );
+} catch (Throwable $e) {
+    fwrite(STDERR, 'enrolment-sync MCP: ' . $e->getMessage() . "\n");
+    exit(2);
+}
+$server->serve(STDIN, STDOUT);

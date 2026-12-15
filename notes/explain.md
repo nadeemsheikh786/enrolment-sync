@@ -106,3 +106,10 @@ One 5-line note for each build step.
 - db: `init-roles.sh` creates `sync_migrator` (owns schema) and `sync_app` (data only, TEMP allowed) on the first start, and a `_test` database. Tested: the app role cannot create or drop a table.
 - Secrets: none in the repo. An empty `PREVIEW_TOKEN_SECRET` makes the container create a random one at each start (logged as a warning).
 - CI: PHP gates with a real PostgreSQL (same init script), `composer audit`, `npm audit --audit-level=high`, frontend check and build, gitleaks over the full history, the 200,000 row test. Dependabot for Composer, npm, Docker and GitHub Actions.
+
+## Step 18: MCP server (optional extra)
+- What: `bin/mcp-server` (composition root) and `McpServer`: JSON-RPC 2.0 over stdio, 1 message per line. Tools `preview_import(file_path)` and `apply_import(file_path, token)`.
+- Same use cases as the HTTP API (`ReviewImport`, `ApplyReviewedImport`), so the token rules are the same: same file (SHA-256), not expired, single use. This shows the value of 1 import core.
+- The MCP token is `<run id>:<signed token>`, so the agent needs only the file and the token.
+- Paths: `PathGuard` with `MCP_ALLOWED_DIR`. `..`, absolute paths outside, and symlinks that leave the folder are refused.
+- stdout carries only protocol messages. Logs go to stderr, so they never break the protocol stream.

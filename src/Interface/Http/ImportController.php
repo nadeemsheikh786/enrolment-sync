@@ -14,6 +14,7 @@ use EnrolmentSync\Domain\Classification\Action;
 use EnrolmentSync\Domain\Classification\ReasonCode;
 use EnrolmentSync\Domain\Classification\Removal;
 use EnrolmentSync\Infrastructure\Report\RejectsCsvWriter;
+use EnrolmentSync\Infrastructure\Report\SummaryOnlySink;
 
 /**
  * HTTP adapter for the import use cases. It validates input and maps results to JSON.
@@ -63,7 +64,7 @@ final readonly class ImportController
         $runId = self::uuid();
         $path = $this->uploads->keep($runId, $file['tmp_name']);
         $sha = (string) hash_file('sha256', $path);
-        $result = $this->review->execute($runId, ($this->rowSource)($path), $sha, new SummarySink());
+        $result = $this->review->execute($runId, ($this->rowSource)($path), $sha, new SummaryOnlySink());
 
         return Response::json(201, ['id' => $runId, 'status' => 'previewed', 'token' => $result->token] + self::result($result));
     }
@@ -105,7 +106,7 @@ final readonly class ImportController
         }
         $path = $this->uploads->pathFor($id) ?? throw new HttpError(404, 'not_found', 'The uploaded file does not exist or has expired.');
         $sha = (string) hash_file('sha256', $path);
-        $result = $this->apply->execute($id, $token, ($this->rowSource)($path), $sha, new SummarySink());
+        $result = $this->apply->execute($id, $token, ($this->rowSource)($path), $sha, new SummaryOnlySink());
 
         return Response::json(200, ['id' => $id, 'status' => 'applied'] + self::result($result));
     }
