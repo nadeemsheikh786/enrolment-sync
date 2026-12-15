@@ -65,6 +65,17 @@ final class TestDatabase
         return $migrator;
     }
 
+    public static function scalar(PDO $pdo, string $sql): string
+    {
+        $statement = $pdo->query($sql);
+        if ($statement === false) {
+            throw new \RuntimeException('Query failed.');
+        }
+        $value = $statement->fetchColumn();
+
+        return is_scalar($value) ? (string) $value : '';
+    }
+
     private static function env(string $name, string $default): string
     {
         $value = getenv($name);

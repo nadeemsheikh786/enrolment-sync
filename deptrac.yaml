@@ -1,5 +1,7 @@
-# Layer rules. Domain depends on nothing. Application depends only on Domain.
-# Infrastructure and Interface are outer layers.
+# Layer rules: dependencies point inwards only.
+# Domain depends on nothing. Application depends only on Domain.
+# Infrastructure (driven adapters) and Interface (driving adapters: CLI, HTTP, MCP) are outer layers.
+# Config is the composition root. Nothing inner may depend on an outer layer.
 deptrac:
   paths:
     - ./src
@@ -28,5 +30,5 @@ deptrac:
     Domain: ~
     Application: [Domain]
     Infrastructure: [Domain, Application]
-    Interface: [Application, Domain]
-    Config: [Domain, Application, Infrastructure, Interface]
+    Interface: [Application, Domain, Infrastructure, Config]
+    Config: [Domain, Application, Infrastructure]

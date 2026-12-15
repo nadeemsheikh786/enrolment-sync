@@ -1,0 +1,21 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use EnrolmentSync\Config\Services;
+use EnrolmentSync\Infrastructure\System\EnvConfig;
+use EnrolmentSync\Interface\Cli\SyncApplication;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+// Composition root for the CLI.
+if (getenv('SYNC_DOTENV') !== '0') {
+    EnvConfig::loadDotEnv(dirname(__DIR__) . '/.env');
+}
+$services = new Services(EnvConfig::fromEnvironment());
+$app = new SyncApplication($services, STDOUT, STDERR);
+
+/** @var list<string> $arguments */
+$arguments = array_slice($argv, 1);
+exit($app->run($arguments)->value);

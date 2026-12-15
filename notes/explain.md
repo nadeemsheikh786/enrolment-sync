@@ -57,3 +57,17 @@ One 5-line note for each build step.
 - Order (D12): role conflict first, then duplicate or stale in file (`row_number` and `first_value` over email, course, role), then the database check.
 - unchanged compares data and source_updated_at. A newer timestamp with the same data is an update, so the stored timestamp moves forward and a later, older file cannot overwrite it.
 - Dry run: the same transaction ends in ROLLBACK. With no schema, the "stored" CTE is an empty set, so all valid rows are create/ok and no table is created.
+
+## Step 9: CLI, report writers, composition root
+- What: `bin/sync` (composition root for the CLI), `SyncApplication`, `ImportOptions`, `ExitCode`, `JsonReportWriter`, `TextReportWriter`, `JsonLog`, `EnvConfig`, `Services`.
+- `JsonReportWriter` streams `{"rows":[...]}` row by row and prints nothing else. Logs go to stderr, so stdout is only the JSON.
+- `Services` wires everything by hand (no DI container). Each method builds what 1 entry point needs, so the CLI never needs the API secret.
+- Exit codes (D15): 0 clean, 1 rows rejected, 2 bad arguments or file, 3 database. A golden-file test runs the real binary and compares stdout byte for byte.
+- `JsonLog` masks every email and keeps only the first line of a message (PostgreSQL DETAIL lines contain row values). It adds `batch_origin` (see REVIEW_FINDINGS.md).
+
+## Step 10: apply, lock, idempotency, concurrency
+- What: `ApplyImport` plans again inside the locked transaction, then writes. Tests: idempotency, stale protection, parallel imports, blocked import, rollback on failure.
+- `pg_advisory_xact_lock`: 1 writer at a time. The lock ends with the transaction, so a crash cannot leave it held. `lock_timeout` turns a long wait into exit code 3 with "Another import is running".
+- Guarded upserts: `ON CONFLICT ... DO UPDATE ... WHERE EXCLUDED.source_updated_at >= target.source_updated_at`. Even without the lock, older data cannot overwrite newer data.
+- deptrac rule fixed: Interface (CLI, HTTP, MCP) may use Infrastructure; the rule that matters is "inner layers never depend on outer layers".
+- Found by a test: apply holds the lock while it writes the report (ai-log entry 4).
