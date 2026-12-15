@@ -36,3 +36,24 @@ One 5-line note for each build step.
 - Encoding: checked per record. Not UTF-8 means Windows-1252 (decision D2). Splitting before decoding is safe, because quote and line-break bytes are the same in both encodings.
 - Security controls: 64 KB record limit, row limit, binary file check (NUL bytes), duplicate header check. All are file-level errors (exit code 2).
 - Proof of streaming: a test reads 50,000 rows and asserts less than 2 MB of extra memory.
+
+## Step 6: ports, use cases, in-memory adapter, contract tests
+- What: ports (`ImportDatabase`, `ImportSession`, `RowSource`, `OutcomeSink`, `ImportRunStore`, `UploadStore`, `PreviewTokenIssuer`, `Clock`, `ImportLog`), the shared `ImportPipeline`, and use cases `PreviewImport`, `ApplyImport`, `ReviewImport`, `ApplyReviewedImport`, `CreateSchema`, `PurgeImports`.
+- `ImportPipeline` is the 1 import core: Parse, Normalise, Validate, Stage, Classify, Report. CLI, HTTP and MCP all use it.
+- `ImportSession` is a unit of work: 1 transaction for 1 import. Small separate ports (interface segregation): the UI read side is `ImportRunStore`, not part of the session.
+- `InMemoryImportDatabase` (tests) implements the rules in plain PHP. The abstract `ImportDatabaseContract` test runs the same 13 scenarios against it and against PostgreSQL (Liskov substitution evidence).
+- Dependency inversion: use cases know only the ports. deptrac checks that Application does not use Infrastructure.
+
+## Step 7: PostgreSQL schema, roles, connection
+- What: `SchemaSql`, `PgSchemaInstaller`, `PdoConnectionFactory`, `DatabaseConfig`.
+- 2 roles: `sync_migrator` owns the schema; `sync_app` gets only SELECT, INSERT, UPDATE, DELETE (least privilege). create-schema runs under an advisory lock, so 2 runs do not race.
+- CHECK constraints repeat the domain rules (role, status, date order, lower-case email, upper-case course): defence in depth.
+- PDO: exceptions on error, no emulated prepares, UTC session, statement and lock timeouts.
+- `enrolments.sync_rev` comes from the brief (see `REVIEW_FINDINGS.md`).
+
+## Step 8: staging and classification in SQL
+- What: `PgImportSession`. Rows go to a TEMP table with COPY in batches of 5,000. 1 SQL statement classifies all rows with window functions. Results stream back through a server-side cursor.
+- Why SQL: in-file checks need to see all rows (duplicates, conflicts). Doing this in PHP needs memory for 200,000 keys; PostgreSQL does it on disk with indexes.
+- Order (D12): role conflict first, then duplicate or stale in file (`row_number` and `first_value` over email, course, role), then the database check.
+- unchanged compares data and source_updated_at. A newer timestamp with the same data is an update, so the stored timestamp moves forward and a later, older file cannot overwrite it.
+- Dry run: the same transaction ends in ROLLBACK. With no schema, the "stored" CTE is an empty set, so all valid rows are create/ok and no table is created.
