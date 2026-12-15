@@ -38,3 +38,9 @@ Real cases where AI output was wrong, and how each case was found.
 - **Why it is wrong:** in MCP version negotiation, the server must answer with a version that it supports. Echoing an unknown version claims support that the server does not have.
 - **How it was found:** a test with the official MCP Python SDK (version 2.3) as the client. The SDK asked for `2025-11-25`, and the server said yes without knowing that version.
 - **Fix:** a list of supported versions. The server keeps the client's version if it is in the list, otherwise it answers with its newest. A test covers both cases.
+
+## 7. Abandoned package in require-dev (CI on GitHub)
+- **What the AI chose:** `qossmic/deptrac-shim` for deptrac, because Packagist was blocked in its workspace and that repository was the only deptrac build it could download.
+- **Why it is wrong:** the package is abandoned (replacement: `deptrac/deptrac`). `composer audit` fails on abandoned packages, so the first CI run on GitHub stopped before the tests.
+- **How it was found:** the first GitHub Actions run failed at `composer audit` with "Found 1 abandoned package".
+- **Fix:** use `deptrac/deptrac` ^3.0, the maintained package.
