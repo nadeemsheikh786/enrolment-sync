@@ -113,3 +113,12 @@ One 5-line note for each build step.
 - The MCP token is `<run id>:<signed token>`, so the agent needs only the file and the token.
 - Paths: `PathGuard` with `MCP_ALLOWED_DIR`. `..`, absolute paths outside, and symlinks that leave the folder are refused.
 - stdout carries only protocol messages. Logs go to stderr, so they never break the protocol stream.
+
+## Step 16: clean clone check
+- Cloned the repo to a new folder, used a new empty database with no schema, ran the reviewers' exact command with `memory_limit=128M`.
+- Result: output equals `tests/Fixtures/enrolments_sample.golden.json` byte for byte, exit code 1, 0 tables created.
+- All 151 PHP tests and 13 frontend tests pass from the clone; `npm ci` and the UI build work.
+- Not checked in the AI workspace: `docker compose up` (Docker Hub is blocked there). Nadi runs it on his machine before he submits.
+
+## Step 17: documents
+- README (setup, CLI, UI, API, MCP, rules, architecture, SOLID, tests, performance, configuration, limits), SECURITY, DECISIONS (D1 to D29 and the brief's inconsistencies), AI_USAGE (draft for Nadi to rewrite in his own words), REVIEW_FINDINGS.
