@@ -44,16 +44,6 @@ jobs:
           sudo apt-get install -y postgresql-client
           PGPASSWORD=sync POSTGRES_USER=sync POSTGRES_DB=sync PGHOST=127.0.0.1 sh docker/db/init-roles.sh
       - run: composer install --no-interaction --prefer-dist
-      - name: Keep the resolved composer.lock
-        uses: actions/upload-artifact@v4
-        with:
-          name: composer-lock
-          path: composer.lock
-      - name: Print composer.lock (temporary)
-        run: |
-          echo "LOCK-BEGIN"
-          gzip -9c composer.lock | base64 -w 76
-          echo "LOCK-END"
       - run: composer audit
       - run: make cs stan deptrac test
       - name: 200,000 rows with memory_limit=128M
