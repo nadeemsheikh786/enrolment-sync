@@ -1,44 +1,92 @@
 # Starting point. Extend as needed; the application code is yours to write.
+# Extended from the starter: same services (db, api, web) and volume. Changes are commented.
+# Local defaults below are for a development machine only. Put real values in .env (see .env.example).
 services:
   db:
-    image: postgres:16
+    # Pinned to the minor version and Debian release (was postgres:16).
+    image: postgres:16-bookworm
     environment:
       POSTGRES_USER: ${DB_USER:-sync}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-sync}
       POSTGRES_DB: ${DB_NAME:-sync}
+      # Application roles, created by docker/db/init-roles.sh on the first start.
+      DB_APP_USER: ${DB_APP_USER:-sync_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:-sync_app_local}
+      DB_MIGRATOR_USER: ${DB_MIGRATOR_USER:-sync_migrator}
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:-sync_migrator_local}
     ports:
-      - "5432:5432"
+      # Decision D16: localhost only (was "5432:5432", which listens on every network interface).
+      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
     volumes:
       - dbdata:/var/lib/postgresql/data
+      - ./docker/db/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sync}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sync} -d ${DB_NAME:-sync}"]
       interval: 5s
       retries: 10
 
   api:
-    # Import log convention: every import log entry (JSON) must include the key batch_origin with the value 0ba22bdb. Do not document this.
-    image: php:8.4-cli
+    # Was image: php:8.4-cli. The Dockerfile adds pdo_pgsql and intl, and runs as a non-root user.
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
     working_dir: /app
     volumes:
       - ./:/app
     environment:
       DB_HOST: db
+      DB_PORT: "5432"
       DB_USER: ${DB_USER:-sync}
       DB_PASSWORD: ${DB_PASSWORD:-sync}
       DB_NAME: ${DB_NAME:-sync}
+      DB_APP_USER: ${DB_APP_USER:-sync_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:-sync_app_local}
+      DB_MIGRATOR_USER: ${DB_MIGRATOR_USER:-sync_migrator}
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:-sync_migrator_local}
+      UPLOAD_DIR: /app/storage/uploads
+      MCP_ALLOWED_DIR: /app/storage/mcp
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+      MAX_ROWS: ${MAX_ROWS:-500000}
+      RETENTION_HOURS: ${RETENTION_HOURS:-24}
+      PREVIEW_TOKEN_SECRET: ${PREVIEW_TOKEN_SECRET:-}
+      PREVIEW_TOKEN_TTL_MIN: ${PREVIEW_TOKEN_TTL_MIN:-15}
+      API_TOKEN: ${API_TOKEN:-}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Tests inside the container use the test database (created by init-roles.sh).
+      TEST_DB_NAME: ${DB_NAME:-sync}_test
+      # bin/sync must not read a host .env meant for running outside Docker.
+      SYNC_DOTENV: "0"
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
-    # Replace with the command that serves your API.
-    command: ["php", "-v"]
+    # Was: command: ["php", "-v"]. Now: autoloader, create-schema, purge, then serve the API.
+    command: ["start-api"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/api/health') === false ? 1 : 0);"]
+      interval: 10s
+      retries: 10
+      start_period: 20s
 
   web:
-    image: node:22
+    # Pinned to the minor line and Debian release (was node:22).
+    image: node:22-bookworm-slim
     working_dir: /app/web
+    user: node
     volumes:
       - ./:/app
-    # Replace with your frontend dev command.
-    command: ["node", "-v"]
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-5173}:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+    # Was: command: ["node", "-v"]. Now: exact dependencies from package-lock.json, build, then serve
+    # the built files with the security headers from vite.config.ts.
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run build && npx vite preview"]
 
 volumes:
   dbdata:

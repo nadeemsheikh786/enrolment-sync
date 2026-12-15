@@ -99,3 +99,10 @@ One 5-line note for each build step.
 - `main.tsx` is the UI composition root: the only place that creates `HttpApiClient`.
 - Flow: preview (writes nothing) -> removals first, in red -> counts that filter the table -> 2-step apply with the exact numbers -> result. rejects.csv downloads through the client.
 - "Obvious what will change and why": update rows show the changed fields (`status: active -> suspended`), from SQL. A test proves that a file value like `<img onerror>` shows as text.
+
+## Step 15: hardening, Docker and CI
+- Docker: `docker-compose.yml` is the starter file, extended (same services and volume). Every change has a comment. Ports bind to 127.0.0.1 only (D16).
+- api: own Dockerfile with only pdo_pgsql and intl, runs as non-root user `app`, `expose_php=Off`, errors to the log, not the page. Start: autoloader, create-schema, purge, then the server. No Composer download at start-up: runtime needs no packages.
+- db: `init-roles.sh` creates `sync_migrator` (owns schema) and `sync_app` (data only, TEMP allowed) on the first start, and a `_test` database. Tested: the app role cannot create or drop a table.
+- Secrets: none in the repo. An empty `PREVIEW_TOKEN_SECRET` makes the container create a random one at each start (logged as a warning).
+- CI: PHP gates with a real PostgreSQL (same init script), `composer audit`, `npm audit --audit-level=high`, frontend check and build, gitleaks over the full history, the 200,000 row test. Dependabot for Composer, npm, Docker and GitHub Actions.

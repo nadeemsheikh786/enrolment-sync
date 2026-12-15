@@ -1,0 +1,7 @@
+# Local development defaults in docker-compose.yml and .env.example are documented placeholders, not secrets.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented local placeholders"
+paths = ['''\.env\.example''', '''docker-compose\.yml''', '''tests/.*''']
