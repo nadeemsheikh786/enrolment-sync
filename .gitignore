@@ -4,14 +4,14 @@
 !.env.example
 
 # PHP
-/backend/vendor/
-/backend/.phpunit.cache/
-/backend/.php-cs-fixer.cache
-/backend/var/
+/vendor/
+/.phpunit.cache/
+/.php-cs-fixer.cache
+/var/
 
 # Node
-/frontend/node_modules/
-/frontend/dist/
+/web/node_modules/
+/web/dist/
 
 # Runtime data
 /storage/uploads/*
