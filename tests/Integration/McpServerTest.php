@@ -90,6 +90,9 @@ final class McpServerTest extends TestCase
         self::assertSame('enrolment-sync', Json::text($init, 'result.serverInfo.name'));
         self::assertSame(['preview_import', 'apply_import'], [Json::text($tools, 'result.tools.0.name'), Json::text($tools, 'result.tools.1.name')]);
         self::assertSame(-32601, Json::at($this->rpc('nope'), 'error.code'));
+        self::assertSame('2025-06-18', Json::text($init, 'result.protocolVersion'), 'a supported version is kept');
+        $future = $this->rpc('initialize', ['protocolVersion' => '2099-01-01', 'capabilities' => [], 'clientInfo' => ['name' => 'test', 'version' => '1']]);
+        self::assertSame('2025-11-25', Json::text($future, 'result.protocolVersion'), 'an unknown version gets our newest');
     }
 
     public function testApplyIsRefusedWithoutAPreviewToken(): void

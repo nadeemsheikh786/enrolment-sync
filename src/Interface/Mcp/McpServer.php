@@ -28,7 +28,8 @@ use Throwable;
  */
 final readonly class McpServer
 {
-    private const PROTOCOL = '2025-06-18';
+    /** Protocol versions this server implements, newest first. */
+    private const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
     /** @param Closure(string): RowSource $rowSource */
     public function __construct(
@@ -77,7 +78,8 @@ final readonly class McpServer
 
         return match ($message['method']) {
             'initialize' => self::result($id, [
-                'protocolVersion' => is_string($params['protocolVersion'] ?? null) ? $params['protocolVersion'] : self::PROTOCOL,
+                // Answer with the client's version if we support it, otherwise with our newest (MCP version negotiation).
+                'protocolVersion' => in_array($params['protocolVersion'] ?? null, self::PROTOCOLS, true) ? $params['protocolVersion'] : self::PROTOCOLS[0],
                 'capabilities' => ['tools' => ['listChanged' => false]],
                 'serverInfo' => ['name' => 'enrolment-sync', 'version' => '1.0.0'],
             ]),
