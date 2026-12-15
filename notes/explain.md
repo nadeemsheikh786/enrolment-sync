@@ -29,3 +29,10 @@ One 5-line note for each build step.
 - RuleChain returns the first failing rule, in the brief's order. A test proves the order.
 - RecordFactory returns `EnrolmentRecord|RuleViolation`: a union type instead of exceptions, because an invalid row is a normal result, not an error.
 - Unknown role or status gives missing_field with a detail message (decision D10).
+
+## Step 5: streaming CSV source
+- What: `StreamingCsvSource` implements the `RowSource` port. It yields 1 `RawRow` at a time from a generator.
+- Why not `fgetcsv`: it does not report an unclosed quote (it reads to the end of the file), and it cannot enforce a byte limit per record. Our splitter scans with `strcspn` and gives the exact file line of the error.
+- Encoding: checked per record. Not UTF-8 means Windows-1252 (decision D2). Splitting before decoding is safe, because quote and line-break bytes are the same in both encodings.
+- Security controls: 64 KB record limit, row limit, binary file check (NUL bytes), duplicate header check. All are file-level errors (exit code 2).
+- Proof of streaming: a test reads 50,000 rows and asserts less than 2 MB of extra memory.
