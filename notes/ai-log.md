@@ -32,3 +32,9 @@ Real cases where AI output was wrong, and how each case was found.
 - **Why it is wrong:** PHP defines `STDIN`, `STDOUT` and `STDERR` only in the CLI. Under the web server, `new JsonLog()` failed with "Undefined constant", so every API request returned 500.
 - **How it was found:** the first manual `curl` call to `/api/health` returned the generic configuration error. The server log had the real message. (This also showed that the error handling works: no internal detail reached the client.)
 - **Fix:** open `php://stderr`, which works in every PHP runtime.
+
+## 6. MCP server echoed any protocol version (step 18)
+- **What the AI wrote:** `initialize` answered with whatever `protocolVersion` the client sent.
+- **Why it is wrong:** in MCP version negotiation, the server must answer with a version that it supports. Echoing an unknown version claims support that the server does not have.
+- **How it was found:** a test with the official MCP Python SDK (version 2.3) as the client. The SDK asked for `2025-11-25`, and the server said yes without knowing that version.
+- **Fix:** a list of supported versions. The server keeps the client's version if it is in the list, otherwise it answers with its newest. A test covers both cases.
