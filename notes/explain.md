@@ -92,3 +92,10 @@ One 5-line note for each build step.
 - Token = expiry + HMAC-SHA256(secret, run id, file hash, expiry). `hash_equals` compares in constant time. Changing the expiry breaks the signature.
 - Single use is a database fact (`previewed` -> `applied` with `WHERE status = 'previewed'`), not a token fact, so it survives a restart.
 - Errors: the client gets a code, a safe message and an error id. Stack trace, SQL and paths go only to the log.
+
+## Step 14: React UI
+- What: `web/` (Vite, React 19, TypeScript strict). Feature folder `features/import/`: UploadForm, SummaryBar, RemovalsList, PreviewTable, ApplyButton, ResultPanel, ImportPage.
+- Dependency inversion on the frontend: components use the `ApiClient` interface from React context. Only `api/client.ts` calls `fetch`; an ESLint rule forbids `fetch` anywhere else, and forbids `dangerouslySetInnerHTML`.
+- `main.tsx` is the UI composition root: the only place that creates `HttpApiClient`.
+- Flow: preview (writes nothing) -> removals first, in red -> counts that filter the table -> 2-step apply with the exact numbers -> result. rejects.csv downloads through the client.
+- "Obvious what will change and why": update rows show the changed fields (`status: active -> suspended`), from SQL. A test proves that a file value like `<img onerror>` shows as text.

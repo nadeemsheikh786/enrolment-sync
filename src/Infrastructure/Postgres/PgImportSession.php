@@ -107,7 +107,17 @@ final class PgImportSession implements ImportSession
                          (r.role, r.starts_at, r.ends_at, r.status, r.source_updated_at, r.first_name, r.last_name)
                         THEN 'unchanged/ok'
                     ELSE 'update/ok'
-                END AS verdict
+                END AS verdict,
+                -- For an update: which fields change, old -> new, so the preview shows what will change.
+                CASE WHEN s.email IS NOT NULL THEN concat_ws('; ',
+                    CASE WHEN s.first_name IS DISTINCT FROM r.first_name THEN 'first_name: ' || s.first_name || ' -> ' || r.first_name END,
+                    CASE WHEN s.last_name IS DISTINCT FROM r.last_name THEN 'last_name: ' || s.last_name || ' -> ' || r.last_name END,
+                    CASE WHEN s.role IS DISTINCT FROM r.role THEN 'role: ' || s.role || ' -> ' || r.role END,
+                    CASE WHEN s.status IS DISTINCT FROM r.status THEN 'status: ' || s.status || ' -> ' || r.status END,
+                    CASE WHEN s.starts_at IS DISTINCT FROM r.starts_at THEN 'starts_at: ' || s.starts_at::text || ' -> ' || r.starts_at::text END,
+                    CASE WHEN s.ends_at IS DISTINCT FROM r.ends_at THEN 'ends_at: ' || coalesce(s.ends_at::text, 'none') || ' -> ' || coalesce(r.ends_at::text, 'none') END,
+                    CASE WHEN s.source_updated_at IS DISTINCT FROM r.source_updated_at THEN 'source_updated_at: ' || s.source_updated_at::text || ' -> ' || r.source_updated_at::text END
+                ) ELSE '' END AS changes
             FROM ranked r
             LEFT JOIN stored s ON s.email = r.email AND s.course_code = r.course_code
         )
@@ -117,7 +127,7 @@ final class PgImportSession implements ImportSession
                CASE split_part(verdict, '/', 3)
                    WHEN 'file' THEN 'Older than an earlier row in the file.'
                    WHEN 'stored' THEN 'Older than the stored enrolment.'
-                   ELSE ''
+                   ELSE changes
                END AS detail
         FROM decided
         UNION ALL

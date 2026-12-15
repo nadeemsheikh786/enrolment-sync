@@ -26,7 +26,8 @@ final class TextReportWriter implements OutcomeSink
 
     public function row(RowOutcome $outcome): void
     {
-        if ($outcome->reason === ReasonCode::Ok) {
+        // Rejected rows say why; updates say what changes. Creates and unchanged rows need no attention.
+        if ($outcome->reason === ReasonCode::Ok && $outcome->action !== Action::Update) {
             return;
         }
         if (count($this->attention) < self::MAX_LISTED) {
@@ -60,7 +61,7 @@ final class TextReportWriter implements OutcomeSink
 
         if ($this->attention !== []) {
             $out[] = '';
-            $out[] = 'Rows that need attention:';
+            $out[] = 'Rows that change or need attention:';
             $out[] = sprintf('  %6s  %-9s  %-22s  %s', 'line', 'action', 'reason', 'detail');
             foreach ($this->attention as $row) {
                 $out[] = sprintf(
@@ -68,7 +69,7 @@ final class TextReportWriter implements OutcomeSink
                     $row->line,
                     $row->action->value,
                     $row->reason->value,
-                    $row->detail !== '' ? $row->detail : $row->reason->describe(),
+                    $row->detail !== '' || $row->reason === ReasonCode::Ok ? $row->detail : $row->reason->describe(),
                 );
             }
             if ($this->notListed > 0) {

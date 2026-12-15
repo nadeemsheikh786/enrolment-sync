@@ -100,4 +100,16 @@ final class PgImportDatabaseTest extends ImportDatabaseContract
         self::assertCount(12_000, $this->storedEnrolments());
         self::assertSame(range(1, 12_000), array_keys($sink->verdicts()));
     }
+
+    public function testUpdateDetailNamesTheChangedFields(): void
+    {
+        $this->apply($this->csv([self::row('a@x.com', 'CS101', status: 'active')]));
+
+        $sink = $this->preview($this->csv([self::row('a@x.com', 'CS101', status: 'suspended', updated: '2026-02-05T08:00:00')]));
+
+        self::assertSame('update', $sink->rows[0]->action->value);
+        self::assertStringContainsString('status: active -> suspended', $sink->rows[0]->detail);
+        self::assertStringContainsString('source_updated_at: ', $sink->rows[0]->detail);
+        self::assertStringNotContainsString('role:', $sink->rows[0]->detail);
+    }
 }
