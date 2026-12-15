@@ -49,6 +49,11 @@ jobs:
         with:
           name: composer-lock
           path: composer.lock
+      - name: Print composer.lock (temporary)
+        run: |
+          echo "LOCK-BEGIN"
+          gzip -9c composer.lock | base64 -w 76
+          echo "LOCK-END"
       - run: composer audit
       - run: make cs stan deptrac test
       - name: 200,000 rows with memory_limit=128M
