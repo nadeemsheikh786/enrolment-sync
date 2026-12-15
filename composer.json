@@ -3,7 +3,11 @@
     "description": "Imports SIS enrolment CSV exports into PostgreSQL through a CLI, an HTTP API, a web UI and an MCP server.",
     "type": "project",
     "license": "MIT",
-    "authors": [{"name": "Nadeem Sheikh"}],
+    "authors": [
+        {
+            "name": "Nadeem Sheikh"
+        }
+    ],
     "require": {
         "php": ">=8.3",
         "ext-pdo": "*",
@@ -11,15 +15,32 @@
         "ext-mbstring": "*",
         "ext-intl": "*"
     },
-    "autoload": {"psr-4": {"EnrolmentSync\\": "src/"}},
-    "autoload-dev": {"psr-4": {"EnrolmentSync\\Tests\\": "tests/"}},
-    "config": {"sort-packages": true, "platform": {"php": "8.4.0"}},
+    "autoload": {
+        "psr-4": {
+            "EnrolmentSync\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "EnrolmentSync\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "platform": {
+            "php": "8.4.0"
+        }
+    },
     "scripts": {
-        "cs": "php-cs-fixer fix --dry-run --diff",
-        "cs-fix": "php-cs-fixer fix",
-        "stan": "phpstan analyse --memory-limit=512M",
-        "deptrac": "deptrac analyse --no-progress",
-        "test": "phpunit",
-        "check": ["@cs", "@stan", "@deptrac", "@test"]
-    }
+        "check": "make check"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.64",
+        "phpstan/phpstan": "^2.0",
+        "phpunit/phpunit": "^11.5",
+        "qossmic/deptrac-shim": "^1.0"
+    },
+    "bin": [
+        "bin/sync"
+    ]
 }

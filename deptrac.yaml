@@ -1,0 +1,32 @@
+# Layer rules. Domain depends on nothing. Application depends only on Domain.
+# Infrastructure and Interface are outer layers.
+deptrac:
+  paths:
+    - ./src
+  layers:
+    - name: Domain
+      collectors:
+        - type: directory
+          value: src/Domain/.*
+    - name: Application
+      collectors:
+        - type: directory
+          value: src/Application/.*
+    - name: Infrastructure
+      collectors:
+        - type: directory
+          value: src/Infrastructure/.*
+    - name: Interface
+      collectors:
+        - type: directory
+          value: src/Interface/.*
+    - name: Config
+      collectors:
+        - type: directory
+          value: src/Config/.*
+  ruleset:
+    Domain: ~
+    Application: [Domain]
+    Infrastructure: [Domain, Application]
+    Interface: [Application, Domain]
+    Config: [Domain, Application, Infrastructure, Interface]
