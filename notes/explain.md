@@ -122,3 +122,8 @@ One 5-line note for each build step.
 
 ## Step 17: documents
 - README (setup, CLI, UI, API, MCP, rules, architecture, SOLID, tests, performance, configuration, limits), SECURITY, DECISIONS (D1 to D29 and the brief's inconsistencies), AI_USAGE (draft for Nadi to rewrite in his own words), REVIEW_FINDINGS.
+
+## After submission prep: Docker in CI
+- No Docker on Nadi's laptop, so the `docker` CI job runs `docker compose up` on a clean runner on every push and checks the brief's command, the API, the UI headers and MCP (D29).
+- Containers never write to the host folder: autoloader in `/opt/vendor`, uploads in a volume, UI built in its own image (D30). Works for any host user ID.
+- `composer.lock` was resolved by CI and committed.

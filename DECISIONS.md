@@ -186,7 +186,14 @@ These came up while building, inside the gate decisions above. Each one was revi
 - **Why:** `docker compose up` must work with no manual step, and no secret is in the repository.
 - **Decided by:** Nadi
 
-## D29. Tooling without `composer.lock`
-- **Problem:** The plan says to commit `composer.lock`. The AI workspace could not reach Packagist, so it could not make the lock file.
-- **Decision:** The application needs no Composer packages at run time (only PHP extensions), so Docker needs only the autoloader. Dev tools (PHPUnit, PHPStan, deptrac, PHP-CS-Fixer) are in `require-dev`. Nadi makes `composer.lock` on his machine with `composer update` and commits it.
+## D29. composer.lock and Docker checks
+- **Problem:** The AI workspace could not reach Packagist or Docker Hub, and I do not have Docker on my laptop. So neither `composer.lock` nor `docker compose up` could be produced or checked locally.
+- **Decision:** GitHub Actions does both. `composer.lock` was resolved by CI on PHP 8.4 and committed; CI now installs from it. A `docker` job runs `docker compose up` on a clean runner on every push, then the brief's dry-run command (compared byte for byte with the golden file), an upload and apply through the API, a CLI re-import, and the MCP tool list.
+- **Why:** A check that runs on every push is stronger than 1 manual run, and reviewers can see it.
+- **Decided by:** Nadi
+
+## D30. Containers never write to the host folder
+- **Problem:** The first Docker setup ran as user ID 1000 and wrote `vendor/`, `node_modules` and uploads into the bind-mounted repository. On a Linux host where the user has another ID (the GitHub runner uses 1001), that fails.
+- **Decision:** The api keeps its autoloader in the image (`COMPOSER_VENDOR_DIR=/opt/vendor`) and uploads in a Docker volume. The web UI is built inside its own image. The containers still run as non-root users.
+- **Why:** `docker compose up` must work on any reviewer machine with no manual step. Uploads in a volume are also outside the code folder, which is safer.
 - **Decided by:** Nadi
