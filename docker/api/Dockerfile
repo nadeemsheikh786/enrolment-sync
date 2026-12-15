@@ -1,6 +1,6 @@
 # PHP 8.4 CLI with only the extensions the app needs. Pinned to the minor version and the Debian release;
 # Dependabot (docker ecosystem) proposes patch updates.
-FROM php:8.4-cli-bookworm
+FROM php:8.6-cli-bookworm
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libpq-dev libicu-dev unzip git \
