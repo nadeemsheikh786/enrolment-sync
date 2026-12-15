@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# PHP
+/backend/vendor/
+/backend/.phpunit.cache/
+/backend/.php-cs-fixer.cache
+/backend/var/
+
+# Node
+/frontend/node_modules/
+/frontend/dist/
+
+# Runtime data
+/storage/uploads/*
+!/storage/uploads/.gitkeep
+/notes/large/
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
