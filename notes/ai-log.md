@@ -26,3 +26,9 @@ Real cases where AI output was wrong, and how each case was found.
 - **How it was found:** the full test suite failed once; repeating the test 4 times showed the failure 1 time, with the lock message in stderr.
 - **Fix:** the children write to temporary files, not pipes.
 - **What it taught about the product:** apply holds the lock while it writes the report. A very slow reader of stdout keeps the lock longer. This is acceptable for a CLI, and `lock_timeout` makes the other import fail clearly instead of hanging. It is documented in the README.
+
+## 5. STDERR constant used in code that also runs in the web server (step 12, HTTP API)
+- **What the AI wrote:** `JsonLog` used the `STDERR` constant as its default stream.
+- **Why it is wrong:** PHP defines `STDIN`, `STDOUT` and `STDERR` only in the CLI. Under the web server, `new JsonLog()` failed with "Undefined constant", so every API request returned 500.
+- **How it was found:** the first manual `curl` call to `/api/health` returned the generic configuration error. The server log had the real message. (This also showed that the error handling works: no internal detail reached the client.)
+- **Fix:** open `php://stderr`, which works in every PHP runtime.

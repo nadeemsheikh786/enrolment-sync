@@ -116,6 +116,17 @@ final class Services
         return new LocalUploadStore($this->config->uploadDir());
     }
 
+    public function databaseIsUp(): bool
+    {
+        try {
+            (new PdoConnectionFactory($this->config->appDatabase()))->connect()->query('SELECT 1');
+
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     public function purgeImports(): PurgeImports
     {
         return new PurgeImports($this->runStore(), $this->uploads(), $this->log(), $this->config->retentionHours());

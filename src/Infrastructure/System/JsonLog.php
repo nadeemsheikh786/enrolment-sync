@@ -23,7 +23,8 @@ final class JsonLog implements ImportLog
     /** @param resource|null $stream */
     public function __construct($stream = null, private readonly string $minLevel = 'info')
     {
-        $this->stream = $stream ?? STDERR;
+        // Not the STDERR constant: PHP defines it only in the CLI, not in the web server (see notes/ai-log.md).
+        $this->stream = $stream ?? fopen('php://stderr', 'wb') ?: throw new \RuntimeException('Cannot open stderr.');
     }
 
     public function info(string $event, array $context = []): void

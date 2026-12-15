@@ -78,3 +78,17 @@ One 5-line note for each build step.
 - Why memory stays flat: generator for reading, COPY in batches of 5,000, classification in SQL, cursor for output, streamed JSON writer.
 - The pipeline logs `peak_memory_mb`, and the test asserts it is under 120 MB with the real 128M limit.
 - Second apply: 0 create, 0 update. Idempotency holds at scale.
+
+## Step 12: HTTP API
+- What: `public/index.php` (composition root for HTTP), `HttpKernel` (routes and middleware chain), `ImportController`, `Request`, `Response`, 3 middleware classes.
+- No framework: there are 5 endpoints, and a small router is easier to explain line by line. No extra supply chain risk.
+- Middleware order: SecurityHeaders (outermost: headers on every response, even errors), Error (exceptions to safe JSON), ApiToken (D17).
+- Upload: size limit (413), `.csv` extension and text content (415), stored as `<uuid>.csv` outside the web root. The client file name never becomes a path.
+- Preview saves the plan in `import_rows` and returns a token. Apply checks the token, the file hash and single use (`claimRun` inside the locked transaction), then plans again.
+
+## Step 13: security tests
+- What: `tests/Security/` covers plan 5.9: formula cells, path traversal and symlink escape, upload size, binary file, every bad token case (missing, forged, other run, changed expiry, other file, reused, expired), safe error bodies, API token, weak secret, masked logs.
+- `CsvCellSanitiser`: a cell that starts with = + - @ tab or CR gets a leading apostrophe, so a spreadsheet shows it as text.
+- Token = expiry + HMAC-SHA256(secret, run id, file hash, expiry). `hash_equals` compares in constant time. Changing the expiry breaks the signature.
+- Single use is a database fact (`previewed` -> `applied` with `WHERE status = 'previewed'`), not a token fact, so it survives a restart.
+- Errors: the client gets a code, a safe message and an error id. Stack trace, SQL and paths go only to the log.
