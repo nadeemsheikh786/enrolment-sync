@@ -126,67 +126,67 @@ These are places where the brief contradicts itself or leaves a gap. Each one li
 
 ## Decisions made during implementation
 
-These follow from the gate decisions above. Each one is marked with its review status.
+These came up while building, inside the gate decisions above. Each one was reviewed and approved before submission.
 
 ## D18. Repository layout
 - **Problem:** The plan put the PHP code in `backend/` and React in `frontend/`. The starter compose file mounts the repo at `/app` and runs the web service in `/app/web`.
 - **Decision:** PHP project at the repository root (`bin/sync`, `src/`, `tests/`), React in `web/`.
 - **Why:** Reviewers can run `php bin/sync import --file sample/enrolments_sample.csv` exactly as the brief writes it, and the starter compose file works with few changes.
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
 
 ## D19. Person name when rows for 1 person disagree
 - **Problem:** 1 person (email) can appear in many rows (many courses) with different names.
 - **Decision:** The row with the newest `source_updated_at` sets the name (ties: the later line). The guard "never overwrite with older data" also applies to `people`. People records are never deleted, only enrolments.
 - **Why:** The same "newest data wins" rule as for enrolments. A person can exist in other systems, so deleting a person is out of scope.
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
 
 ## D20. Duplicate rows where the later row is newer
 - **Decision:** First row wins, as the brief says. The later row is `duplicate_in_file`, even if it is newer. Only a later row that is older is `stale_source`.
 - **Why:** The brief is explicit. Changing it is a 1-line change in the classification SQL (plan, live change 3).
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
 
 ## D21. What "unchanged" means
 - **Decision:** A row is `unchanged` only when the data **and** `source_updated_at` are the same as stored. Same data with a newer timestamp is an `update`.
 - **Why:** If the stored timestamp did not move forward, a later file with older data could overwrite this data. A test proves this case.
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
 
 ## D22. Removals and rejected rows
 - **Decision:** A row that fails validation still counts as "in the file" for removals, if its email and course are present. So a broken row for an existing enrolment does not delete that enrolment.
 - **Why:** The file mentions the enrolment; only the row is broken. Deleting good stored data because of a typo in the file is worse than keeping it.
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
 
 ## D23. Rows with only empty fields
 - **Decision:** A row like `,,,,,,,,` is treated as an empty line (D3): skipped and not counted.
 - **Why:** Spreadsheet exports often add such rows at the end. They are not data.
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
 
 ## D24. Values shown in the UI and `rejects.csv`
 - **Decision:** The UI and `rejects.csv` show the values after normalisation (trimmed, NFC, email lowercase), not the raw bytes.
 - **Why:** The values are clean and readable, and the row number identifies the source row.
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
 
 ## D25. No web framework for the API
 - **Decision:** A small router and 3 middleware classes in `src/Interface/Http`. The container serves it with the PHP built-in server and 4 workers.
 - **Why:** 5 endpoints. Every line is easy to explain, and there is no extra supply chain risk. For production, run `public/index.php` with php-fpm behind nginx.
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
 
 ## D26. Dry run and the import lock
 - **Decision:** A dry run does not take the import lock. Apply takes it and plans again inside the lock.
 - **Why:** A dry run writes nothing, so it cannot corrupt data. Apply never trusts an old preview. A test proves that a dry run works while an apply holds the lock.
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
 
 ## D27. Apply holds the lock while it writes the report
 - **Problem:** Found by a test (`notes/ai-log.md`, entry 4). The CLI streams the report inside the transaction, so a slow reader of stdout keeps the lock longer.
 - **Decision:** Keep it. `lock_timeout` makes another import fail with a clear message, not hang.
 - **Why:** Streaming keeps memory flat for 200,000 rows. Writing the report after commit would need a copy of all results.
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
 
 ## D28. Preview token secret in Docker
 - **Decision:** If `PREVIEW_TOKEN_SECRET` is empty, the api container entrypoint makes a random 32-byte secret for each process. Tokens become invalid when the process ends (a restart of the API, or the end of an MCP session).
 - **Why:** `docker compose up` must work with no manual step, and no secret is in the repository.
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
 
 ## D29. Tooling without `composer.lock`
 - **Problem:** The plan says to commit `composer.lock`. The AI workspace could not reach Packagist, so it could not make the lock file.
 - **Decision:** The application needs no Composer packages at run time (only PHP extensions), so Docker needs only the autoloader. Dev tools (PHPUnit, PHPStan, deptrac, PHP-CS-Fixer) are in `require-dev`. Nadi makes `composer.lock` on his machine with `composer update` and commits it.
-- **Status:** waiting for Nadi's review.
+- **Decided by:** Nadi
