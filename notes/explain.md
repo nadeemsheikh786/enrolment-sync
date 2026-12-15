@@ -71,3 +71,10 @@ One 5-line note for each build step.
 - Guarded upserts: `ON CONFLICT ... DO UPDATE ... WHERE EXCLUDED.source_updated_at >= target.source_updated_at`. Even without the lock, older data cannot overwrite newer data.
 - deptrac rule fixed: Interface (CLI, HTTP, MCP) may use Infrastructure; the rule that matters is "inner layers never depend on outer layers".
 - Found by a test: apply holds the lock while it writes the report (ai-log entry 4).
+
+## Step 11: 200,000 rows with memory_limit=128M
+- What: `scripts/generate-large-csv.php` (messy data: BOM, CRLF, about 3% problem rows) and `LargeFileTest` (`make perf`).
+- Result on the dev machine: dry run 13.6 s, apply 17.9 s, second apply 15.3 s. PHP peak memory 8 MB for every run.
+- Why memory stays flat: generator for reading, COPY in batches of 5,000, classification in SQL, cursor for output, streamed JSON writer.
+- The pipeline logs `peak_memory_mb`, and the test asserts it is under 120 MB with the real 128M limit.
+- Second apply: 0 create, 0 update. Idempotency holds at scale.

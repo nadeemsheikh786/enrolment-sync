@@ -7,7 +7,7 @@ CSFIXER   ?= vendor/bin/php-cs-fixer
 DEPTRAC   ?= vendor/bin/deptrac
 STANCONF  ?= -c phpstan.neon
 
-.PHONY: check cs cs-fix stan deptrac test test-unit web-check
+.PHONY: check cs cs-fix stan deptrac test test-unit web-check perf
 
 check: cs stan deptrac test web-check
 
@@ -31,3 +31,7 @@ test-unit:
 
 web-check:
 	cd web && npm run check
+
+# 200,000 rows with memory_limit=128M (about 1 minute).
+perf:
+	$(PHP) $(PHPUNIT) --group performance

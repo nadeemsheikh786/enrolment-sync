@@ -57,6 +57,7 @@ final readonly class ImportPipeline
             'rows' => $rows,
             'rejected' => $summary->rejected(),
             'removals' => $summary->removals,
+            'peak_memory_mb' => round(memory_get_peak_usage(true) / 1048576, 1),
         ]);
 
         return new ImportResult($summary, $removals);

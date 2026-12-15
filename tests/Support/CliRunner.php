@@ -38,7 +38,7 @@ final class CliRunner
             'LOG_LEVEL' => 'info',
             'SYNC_DOTENV' => '0', // tests must not depend on a developer's .env file
         ];
-        $command = array_merge([PHP_BINARY, dirname(__DIR__, 2) . '/bin/sync'], $args);
+        $command = array_merge([PHP_BINARY, '-d', 'memory_limit=128M', dirname(__DIR__, 2) . '/bin/sync'], $args);
         // Output goes to files, not pipes. With pipes, a child that fills its pipe buffer blocks
         // while it holds the import lock, and a parallel child then times out (see notes/ai-log.md).
         $out = (string) tempnam(sys_get_temp_dir(), 'out');
